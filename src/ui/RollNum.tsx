@@ -1,7 +1,7 @@
 // Numbers that roll from their old value to the new one.
 // Plays only when the value actually changed since it was last shown (or the first time after the
 // app opens, counting up from 0) — switching tabs back and forth does not replay it.
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { reducedMotion, SPRINGS, springValues } from './motion';
 
 const seen = new Map<string, number>();
@@ -16,6 +16,8 @@ export function RollNum({ k, value, format = int, onUp }: {
   onUp?: (el: HTMLElement) => void;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
+  // first paint shows the starting value; after that the effect owns the text (constant __html, so Preact never rewrites it)
+  const [initial] = useState(() => ({ __html: format(seen.has(k) ? seen.get(k)! : 0) }));
   useLayoutEffect(() => {
     const el = ref.current!;
     const had = seen.has(k);
@@ -54,7 +56,7 @@ export function RollNum({ k, value, format = int, onUp }: {
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); show(value); };
   }, [value]);
-  return <span class="roll num" ref={ref} />;
+  return <span class="roll num" ref={ref} dangerouslySetInnerHTML={initial} />;
 }
 
 /** a springy scale bump (challenge "+1") */
