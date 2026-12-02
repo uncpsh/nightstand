@@ -2,11 +2,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BRANDS, brandById, brandsOf } from '../data/brands';
 import { GROUPS, groupLabel, regionOfCountry } from '../data/constants';
-import { countryZh, detectCity, loadCities, locate, searchCities, type City, type Located } from '../data/geo';
-import { detectBrand, matchHotels, hotelDisplayName } from '../data/match';
+import { countryZh, detectCity, loadCities, locate, searchAliases, searchCities, searchCountryCities, type City, type Located } from '../data/geo';
+import { detectBrand, matchHotels, hotelDisplayName, suggestHotels } from '../data/match';
 import { realHotels } from '../data/store';
 import type { Group, Hotel, Region } from '../data/types';
-import { hasCJK, uid } from '../lib/util';
+import { hasCJK, norm, uid } from '../lib/util';
 import { Icon } from '../ui/icons';
 import { MapView } from '../ui/MapView';
 import { openSheet, SheetHead, TextInput } from '../ui/components';
@@ -49,6 +49,9 @@ export function HotelNameInput({ value, onChange, onPickExisting, autoFocus }: {
   const [, force] = useState(0);
   useEffect(() => { loadCities().then(() => force((x) => x + 1)); }, []);
   const matches = value.hotelId ? [] : matchHotels(value.name, realHotels());
+  // composed from city + brand, updated on every keystroke; hide once one is picked (name equals a suggestion)
+  const sugg = value.hotelId ? [] : suggestHotels(value.name).filter((s) =>
+    !matches.some((m) => m.hotel.brand === s.brand.id && m.hotel.cityId === s.city.id) && norm(value.name) !== norm(s.zh || s.en));
   const setName = (name: string) => {
     const next: HotelDraft = { ...value, name, hotelId: null };
     if (!value.touched) {
@@ -78,6 +81,23 @@ export function HotelNameInput({ value, onChange, onPickExisting, autoFocus }: {
               <span class="chip sm on static">选用</span>
             </button>
           ))}
+        </div>
+      )}
+      {sugg.length > 0 && (
+        <div class="col">
+          {sugg.map((s) => (
+            <button class="list-row press" style={{ width: '100%', textAlign: 'left' }} onClick={() => onChange({
+              ...value, name: s.zh || s.en, altName: s.zh ? s.en : '', group: s.brand.group, brand: s.brand.id, touched: true, cityGuess: cityValOf(s.city),
+            })}>
+              <Icon name="search" size={20} />
+              <div class="flex1">
+                <div style={{ fontWeight: 600 }}>{s.zh || s.en}</div>
+                <div class="t-cap">{[s.zh ? s.en : '', [s.city.zh, countryZh(s.city.iso2)].join('，') + (s.via ? `（${s.via}）` : '')].filter(Boolean).join(' · ')}</div>
+              </div>
+              <span class="chip sm static">选用</span>
+            </button>
+          ))}
+          <div class="t-cap" style={{ padding: '6px 0 0' }}>按城市和品牌拼出来的名字，不对可以接着改</div>
         </div>
       )}
       {value.name.trim().length > 0 && (
@@ -133,7 +153,12 @@ export function CityInput({ value, onChange, autoFocus }: { value: CityVal | nul
   const [q, setQ] = useState('');
   const [ready, setReady] = useState(false);
   useEffect(() => { loadCities().then(() => setReady(true)); }, []);
-  const results = ready && q ? searchCities(q, 12) : [];
+  const aliasHits = ready && q ? searchAliases(q) : [];
+  const countryHits = ready && q ? searchCountryCities(q) : [];
+  const results = ready && q
+    ? [...aliasHits.map((a) => ({ c: a.c, via: a.label })), ...countryHits.map((c) => ({ c, via: '' })), ...searchCities(q, 12).map((c) => ({ c, via: '' }))]
+        .filter((x, i, arr) => arr.findIndex((y) => y.c.id === x.c.id) === i).slice(0, 12)
+    : [];
   return (
     <div class="col gap-12">
       {value && (
@@ -153,10 +178,10 @@ export function CityInput({ value, onChange, autoFocus }: { value: CityVal | nul
             <input value={q} placeholder="搜城市，中英文都可以" onInput={(e) => setQ((e.target as HTMLInputElement).value)} autoFocus={autoFocus} />
           </div>
           <div class="col">
-            {results.map((c) => (
+            {results.map(({ c, via }) => (
               <button class="list-row press" style={{ width: '100%', textAlign: 'left' }} onClick={() => { onChange(cityValOf(c)); setQ(''); }}>
                 <div class="flex1">
-                  <div style={{ fontWeight: 600 }}>{c.zh} <span class="t-cap">{c.en}</span></div>
+                  <div style={{ fontWeight: 600 }}>{c.zh} <span class="t-cap">{c.en}{via ? ` · ${via}在这里` : ''}</span></div>
                   <div class="t-cap">{[c.admin1Zh, countryZh(c.iso2)].filter(Boolean).join(' · ')}</div>
                 </div>
               </button>

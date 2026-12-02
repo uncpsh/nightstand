@@ -62,6 +62,9 @@ export function loadCountries(): Promise<Country[]> {
 export function countryZh(iso2: string): string {
   return countryList.find((c) => c.iso2 === iso2)?.zh ?? iso2;
 }
+export function countryEn(iso2: string): string {
+  return countryList.find((c) => c.iso2 === iso2)?.en ?? iso2;
+}
 export function allCountries(): Country[] {
   return countryList;
 }
@@ -80,10 +83,58 @@ export function loadCities(): Promise<City[]> {
       cityList = rows.map(([id, zh, en, iso2, admin1, admin1Zh, lat, lng]) => ({
         id, zh, en, iso2, admin1, admin1Zh, lat, lng, nzh: norm(zh), nen: norm(en),
       }));
+      buildAliases();
       return cityList;
     });
   }
   return cityP;
+}
+
+// Districts and landmarks people type instead of the city: 新宿 → 东京, 明洞 → 首尔, 外滩 → 上海 …
+const ALIAS_SRC: [string, string, string[]][] = [
+  ['东京', 'JP', ['新宿', '银座', '涩谷', '六本木', '浅草', '品川', '台场', '虎之门', '丸之内', '池袋', '日本桥', '赤坂', 'shinjuku', 'ginza', 'shibuya', 'roppongi', 'toranomon', 'marunouchi']],
+  ['大阪', 'JP', ['梅田', '难波', '心斋桥', 'umeda', 'namba']],
+  ['京都', 'JP', ['祇园', '岚山', 'gion', 'arashiyama']],
+  ['首尔', 'KR', ['明洞', '江南', '弘大', '汝矣岛', '梨泰院', '南山', '东大门', '蚕室', 'gangnam', 'myeongdong', 'itaewon', 'yeouido']],
+  ['上海', 'CN', ['外滩', '陆家嘴', '浦东', '静安', '徐汇', '新天地', '前滩', '虹桥']],
+  ['北京', 'CN', ['王府井', '三里屯', '国贸', '金融街', '东直门', '亮马桥']],
+  ['香港', 'HK', ['中环', '尖沙咀', '铜锣湾', '湾仔', '金钟', '九龙', 'central', 'tsimshatsui', 'causewaybay', 'kowloon']],
+  ['新加坡', 'SG', ['滨海湾', '乌节路', '圣淘沙', 'marinabay', 'orchard', 'sentosa']],
+  ['曼谷', 'TH', ['素坤逸', '是隆', 'sukhumvit', 'silom']],
+  ['纽约', 'US', ['曼哈顿', '时代广场', '中城', '布鲁克林', 'manhattan', 'timessquare', 'midtown', 'brooklyn']],
+  ['伦敦', 'GB', ['梅菲尔', '肯辛顿', 'mayfair', 'kensington']],
+  ['巴黎', 'FR', ['香榭丽舍', 'champselysees']],
+  ['杭州', 'CN', ['西湖', '千岛湖', '钱江新城']],
+  ['三亚', 'CN', ['亚龙湾', '海棠湾', '三亚湾']],
+  ['成都', 'CN', ['都江堰', '太古里', '春熙路']],
+];
+let aliases: { n: string; label: string; c: City }[] = [];
+function buildAliases() {
+  aliases = [];
+  for (const [zh, iso2, list] of ALIAS_SRC) {
+    const c = cityList.find((x) => x.zh === zh && x.iso2 === iso2);
+    if (c) for (const a of list) aliases.push({ n: norm(a), label: a, c });
+  }
+}
+/** a district / landmark alias found inside the text */
+export function detectAlias(text: string): { label: string; c: City; n: string } | null {
+  const n = norm(text);
+  let best: (typeof aliases)[number] | null = null;
+  for (const a of aliases) if (a.n.length >= 2 && n.includes(a.n) && (!best || a.n.length > best.n.length)) best = a;
+  return best;
+}
+/** alias matches for the city search box (prefix) */
+export function searchAliases(q: string): { label: string; c: City }[] {
+  const n = norm(q);
+  if (!n) return [];
+  return aliases.filter((a) => a.n.startsWith(n) || (n.length >= 2 && a.n.includes(n))).slice(0, 4);
+}
+/** typing a country (韩国 / Korea) lists its cities */
+export function searchCountryCities(q: string, limit = 8): City[] {
+  const n = norm(q);
+  if (n.length < 2) return [];
+  const iso = Array.from(new Set(cityList.map((c) => c.iso2))).find((i) => norm(countryZh(i)) === n || norm(countryEn(i)) === n);
+  return iso ? cityList.filter((c) => c.iso2 === iso).slice(0, limit) : [];
 }
 export const citiesLoaded = () => cityList;
 export function cityById(id: string): City | undefined {
