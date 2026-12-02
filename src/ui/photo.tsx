@@ -50,9 +50,17 @@ export function Ph({
   id: ID | null | undefined; size?: 'thumb' | 'full'; text?: string; class?: string; style?: any; onClick?: () => void; children?: ComponentChildren; textCenter?: boolean;
 }) {
   const url = usePhotoUrl(id ?? null, size);
+  // photos not yet in the URL cache: shimmer while IndexedDB reads them, then fade in over 300 ms
+  const [fresh] = useState(() => !!id && !cachedUrl(id, size));
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    setMissing(false);
+    if (id && !cachedUrl(id, size)) photoUrl(id, size).then((u) => { if (!u) setMissing(true); });
+  }, [id, size]);
+  const loading = !!id && !url && !missing;
   return (
-    <div class={'ph ' + (cls || '')} style={style} onClick={onClick}>
-      {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : text ? <div class={'ph-text' + (textCenter ? ' center' : '')}>{text}</div> : null}
+    <div class={'ph ' + (loading ? 'skel ' : '') + (cls || '')} style={style} onClick={onClick}>
+      {url ? <img class={fresh ? 'fade-in' : undefined} src={url} alt="" loading="lazy" decoding="async" /> : !loading && text ? <div class={'ph-text' + (textCenter ? ' center' : '')}>{text}</div> : null}
       {children}
     </div>
   );

@@ -9,6 +9,7 @@ import { relTime, localToday } from '../lib/dates';
 import { uid } from '../lib/util';
 import { Collapse, confirmDialog, NumInput, openSheet, Opts, SheetHead, TextInput, Toggle, ToggleRow, toast } from '../ui/components';
 import { Icon } from '../ui/icons';
+import { LargeTitle } from '../ui/LargeTitle';
 import { applyRestore, exportCSV, readBackupFile, runBackup, storageUsage } from './backupActions';
 
 function Sec({ title, children, sub }: { title: string; children: ComponentChildren; sub?: string }) {
@@ -141,7 +142,7 @@ export function Settings() {
 
   return (
     <div class="page">
-      <div class="page-head"><div class="t-large">设置</div></div>
+      <div class="page-head"><LargeTitle title="设置" /></div>
 
       <Sec title="账号">
         <div class="list-row"><span class="flex1">账号名</span>

@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren, JSX, VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
+import { animate, reducedMotion, releaseVelocity, SPRINGS } from './motion';
 
 // ---------------- overlays (sheets / dialogs) ----------------
 interface Overlay {
@@ -11,9 +12,13 @@ interface Overlay {
   dismissable?: boolean;
   render: (close: (v?: any) => void) => VNode;
   close: (v?: any) => void;
+  /** resolve and remove without the exit animation (the sheet was already flicked off-screen) */
+  closeNow: () => void;
+  closing?: boolean;
 }
 const overlays = signal<Overlay[]>([]);
 let seq = 0;
+const removeOverlay = (id: number) => { overlays.value = overlays.value.filter((o) => o.id !== id); };
 
 export function openSheet<T = any>(
   render: (close: (v?: T) => void) => VNode,
@@ -21,11 +26,22 @@ export function openSheet<T = any>(
 ): Promise<T | undefined> {
   return new Promise((resolve) => {
     const id = ++seq;
+    const kind = opts.kind ?? 'sheet';
+    let settled = false;
     const close = (v?: any) => {
-      overlays.value = overlays.value.filter((o) => o.id !== id);
+      if (settled) return;
+      settled = true;
       resolve(v);
+      if (kind === 'bare' || reducedMotion()) return removeOverlay(id);
+      // keep it mounted while the exit animation plays
+      overlays.value = overlays.value.map((o) => (o.id === id ? { ...o, closing: true } : o));
+      setTimeout(() => removeOverlay(id), kind === 'dialog' ? 160 : 230);
     };
-    overlays.value = [...overlays.value, { id, kind: opts.kind ?? 'sheet', full: opts.full, dismissable: opts.dismissable ?? true, render, close }];
+    const closeNow = () => {
+      if (!settled) { settled = true; resolve(undefined); }
+      removeOverlay(id);
+    };
+    overlays.value = [...overlays.value, { id, kind, full: opts.full, dismissable: opts.dismissable ?? true, render, close, closeNow }];
   });
 }
 export function closeAllOverlays() {
@@ -36,11 +52,94 @@ function OverlayItem({ o }: { o: Overlay }) {
   return o.render(o.close);
 }
 
+/**
+ * Bottom sheet. Springs in; slides out on close. Hold the top (grab bar / header) and drag:
+ * it follows the finger, and on release either flies off (dragged past 1/3, or flicked down fast)
+ * carrying the flick's speed, or springs back into place.
+ */
+function SheetFrame({ o }: { o: Overlay }) {
+  const sheet = useRef<HTMLDivElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
+  const [entered, setEntered] = useState(false);
+  const g = useRef<{ id: number; y0: number; dy: number; active: boolean; samples: [number, number][] } | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const eatClick = useRef(false);
+  useEffect(() => () => stop.current?.(), []);
+
+  const setY = (y: number) => {
+    const el = sheet.current;
+    if (!el) return;
+    el.style.transform = Math.abs(y) > 0.01 ? `translateY(${y}px)` : '';
+    if (scrim.current) scrim.current.style.opacity = String(1 - Math.min(1, Math.max(0, y) / (el.offsetHeight || 1)));
+  };
+  const end = () => {
+    const s = g.current;
+    g.current = null;
+    if (!s?.active) return;
+    eatClick.current = true;
+    setTimeout(() => (eatClick.current = false), 0);
+    const v = releaseVelocity(s.samples);
+    const h = sheet.current?.offsetHeight ?? 0;
+    if (o.dismissable && (s.dy > h / 3 || v > 600)) {
+      let gone = false;
+      stop.current = animate(s.dy, h + 40, SPRINGS.sheet, (y) => {
+        setY(y);
+        if (!gone && y >= h) { gone = true; stop.current?.(); o.closeNow(); }
+      }, { velocity: Math.max(v, 500), onDone: () => !gone && o.closeNow() });
+    } else {
+      stop.current = animate(s.dy, 0, SPRINGS.sheet, setY, { velocity: v });
+    }
+  };
+
+  return (
+    <div>
+      <div ref={scrim} class={'scrim' + (o.closing ? ' closing' : '')} onClick={() => o.dismissable && o.close(undefined)} />
+      <div
+        ref={sheet}
+        class={'sheet' + (o.full ? ' full' : '') + (entered ? ' entered' : '') + (o.closing ? ' closing' : '')}
+        role="dialog"
+        onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === 'sheetUp') setEntered(true); }}
+        onPointerDown={(e) => {
+          const el = sheet.current!;
+          const t = e.target as Element;
+          if (o.closing || t.closest('input, textarea, select')) return;
+          if (e.clientY - el.getBoundingClientRect().top > 64 && !t.closest('.sheet-head')) return;
+          g.current = { id: e.pointerId, y0: e.clientY, dy: 0, active: false, samples: [[e.timeStamp, e.clientY]] };
+        }}
+        onPointerMove={(e) => {
+          const s = g.current;
+          if (!s || e.pointerId !== s.id) return;
+          const raw = e.clientY - s.y0;
+          if (!s.active) {
+            if (Math.abs(raw) < 6) return;
+            s.active = true;
+            stop.current?.();
+            setEntered(true);
+            try { sheet.current!.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+          }
+          // upward, or downward on a sheet that can't be dismissed: rubber-band
+          s.dy = raw < 0 ? -Math.pow(-raw, 0.7) : o.dismissable ? raw : Math.pow(raw, 0.7);
+          s.samples.push([e.timeStamp, e.clientY]);
+          if (s.samples.length > 8) s.samples.shift();
+          setY(s.dy);
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onClickCapture={(e) => { if (eatClick.current) { e.stopPropagation(); e.preventDefault(); } }}
+      >
+        <div class="sheet-grab" />
+        <OverlayItem o={o} />
+      </div>
+    </div>
+  );
+}
+
 export function OverlayHost() {
   const list = overlays.value;
+  const open = list.filter((o) => !o.closing).length;
   useEffect(() => {
-    document.body.style.overflow = list.length ? 'hidden' : '';
-  }, [list.length]);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }, [open]);
   return (
     <>
       {list.map((o) => {
@@ -48,19 +147,11 @@ export function OverlayHost() {
         if (o.kind === 'dialog')
           return (
             <div key={o.id}>
-              <div class="scrim dialog-scrim" onClick={() => o.dismissable && o.close(undefined)} />
-              <div class="dialog" role="dialog"><OverlayItem o={o} /></div>
+              <div class={'scrim dialog-scrim' + (o.closing ? ' closing' : '')} onClick={() => o.dismissable && o.close(undefined)} />
+              <div class={'dialog' + (o.closing ? ' closing' : '')} role="dialog"><OverlayItem o={o} /></div>
             </div>
           );
-        return (
-          <div key={o.id}>
-            <div class="scrim" onClick={() => o.dismissable && o.close(undefined)} />
-            <div class={'sheet' + (o.full ? ' full' : '')} role="dialog">
-              <div class="sheet-grab" />
-              <OverlayItem o={o} />
-            </div>
-          </div>
-        );
+        return <SheetFrame key={o.id} o={o} />;
       })}
     </>
   );
@@ -297,44 +388,77 @@ export function Collapse({ head, children, open: openInit = false, onToggle }: {
   );
 }
 
-/** left-swipe to reveal a delete button (§5.3) */
+/** left-swipe to reveal a delete button (§5.3). Follows the finger 1:1; on release the flick's
+ *  velocity decides open/closed and carries into the spring, so it glides to rest instead of stopping dead. */
 export function SwipeRow({ children, onDelete }: { children: ComponentChildren; onDelete: () => void }) {
-  const [x, setX] = useState(0);
-  const st = useRef<{ x0: number; y0: number; base: number; dir: 0 | 1 | 2; moved: boolean } | null>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const action = useRef<HTMLDivElement>(null);
+  const x = useRef(0);
+  const stop = useRef<(() => void) | null>(null);
+  const g = useRef<{ x0: number; y0: number; base: number; dir: 0 | 1 | 2; samples: [number, number][] } | null>(null);
+  const moved = useRef(false);
   const W = 96;
+  useEffect(() => () => stop.current?.(), []);
+  const paint = (v: number) => {
+    x.current = v;
+    if (content.current) content.current.style.transform = Math.abs(v) > 0.05 ? `translateX(${v}px)` : '';
+    const p = Math.min(1, Math.max(0, -v / W));
+    if (action.current) {
+      action.current.style.opacity = String(p);
+      action.current.style.transform = `scale(${(0.7 + 0.3 * p).toFixed(3)})`;
+    }
+  };
+  const settle = (to: number, velocity = 0) => {
+    stop.current?.();
+    stop.current = animate(x.current, to, SPRINGS.sheet, paint, { velocity });
+  };
   return (
     <div class="swipe">
-      <div class="swipe-action" style={{ opacity: x < -8 ? 1 : 0 }}>
-        <button aria-label="删除" onClick={() => { setX(0); onDelete(); }}><Icon name="trash" /></button>
+      <div class="swipe-action" ref={action}>
+        <button aria-label="删除" onClick={() => { settle(0); onDelete(); }}><Icon name="trash" /></button>
       </div>
       <div
         class="swipe-content"
-        style={{ transform: `translateX(${x}px)`, transition: st.current?.dir === 1 ? 'none' : undefined }}
+        ref={content}
         onTouchStart={(e) => {
+          stop.current?.();
           const t = e.touches[0];
-          st.current = { x0: t.clientX, y0: t.clientY, base: x, dir: 0, moved: false };
+          g.current = { x0: t.clientX, y0: t.clientY, base: x.current, dir: 0, samples: [[e.timeStamp, t.clientX]] };
+          moved.current = false;
         }}
         onTouchMove={(e) => {
-          const s = st.current;
+          const s = g.current;
           if (!s) return;
           const t = e.touches[0];
           const dx = t.clientX - s.x0, dy = t.clientY - s.y0;
           if (s.dir === 0 && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s.dir = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
-          if (s.dir === 1) {
-            s.moved = true;
-            setX(Math.max(-W - 24, Math.min(0, s.base + dx)));
-          }
+          if (s.dir !== 1) return;
+          moved.current = true;
+          let v = s.base + dx;
+          if (v > 0) v *= 0.25; // resist past closed
+          else if (v < -W) v = -W + (v + W) * 0.35; // resist past the button
+          s.samples.push([e.timeStamp, t.clientX]);
+          if (s.samples.length > 8) s.samples.shift();
+          paint(v);
         }}
         onTouchEnd={() => {
-          const s = st.current;
-          if (s?.dir === 1) setX((cur) => (cur < -W / 2 ? -W : 0));
-          setTimeout(() => (st.current = null), 0);
+          const s = g.current;
+          g.current = null;
+          if (!s || s.dir !== 1) return;
+          const v = releaseVelocity(s.samples);
+          const projected = x.current + v * 0.12; // where the flick would carry it
+          settle(projected < -W / 2 ? -W : 0, v);
+        }}
+        onTouchCancel={() => {
+          if (g.current?.dir === 1) settle(0);
+          g.current = null;
         }}
         onClickCapture={(e) => {
-          if (x !== 0 || st.current?.moved) {
+          if (x.current !== 0 || moved.current) {
             e.stopPropagation();
             e.preventDefault();
-            setX(0);
+            moved.current = false;
+            settle(0);
           }
         }}
       >

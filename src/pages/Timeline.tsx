@@ -8,7 +8,11 @@ import { confirmDialog, openSheet, SheetHead, SwipeRow, toast, Opts, Empty } fro
 import { Icon } from '../ui/icons';
 import { yearOf } from '../lib/dates';
 import { norm } from '../lib/util';
-import { startNewStay } from './flows';
+import { assignTripSheet, editTripSheet, startNewStay } from './flows';
+import { editStaySheet } from './StayDetail';
+import { openLiftMenu } from '../ui/lift';
+import { LargeTitle } from '../ui/LargeTitle';
+import { nav } from '../ui/router';
 
 type KindF = 'new' | 'revisit' | 'backfill';
 interface Filter { q: string; special: 'all' | 'upcoming' | 'cancelled'; year: number | null; region: Region | null; group: Group | null; kind: KindF | null }
@@ -32,6 +36,29 @@ export async function deleteTripWithUndo(t: Trip) {
   const snap = await deleteTrip(t.id);
   toast('旅行已删除，入住保留', { label: '撤销', fn: () => restore(snap) }, 5000);
 }
+
+/** long-press menu for a stay card */
+export const stayLift = (s: Stay) => (el: HTMLElement) => {
+  const view = () => nav(`/stay/${s.id}`);
+  openLiftMenu(el, [
+    { label: '查看', icon: 'right', onSelect: view },
+    { label: '编辑', icon: 'edit', onSelect: () => editStaySheet(s.id) },
+    { label: s.tripId ? '换到别的旅行' : '分到旅行', icon: 'layers', onSelect: () => assignTripSheet([s.id]) },
+    { label: '删除', icon: 'trash', onSelect: () => void deleteStayWithUndo(s) },
+  ], view);
+};
+
+/** long-press menu for a trip card */
+export const tripLift = (t: Trip) => (el: HTMLElement) => {
+  const view = () => nav(`/trip/${t.id}`);
+  openLiftMenu(el, [
+    { label: '查看', icon: 'right', onSelect: view },
+    { label: '编辑', icon: 'edit', onSelect: () => editTripSheet(t) },
+    { label: '删除旅行', icon: 'trash', onSelect: async () => {
+      if (await confirmDialog({ title: '删除这趟旅行？', message: '下面的入住会保留下来，变成不属于任何旅行。', ok: '删除', danger: true })) await deleteTripWithUndo(t);
+    } },
+  ], view);
+};
 
 function matchQ(s: Stay, q: string): boolean {
   if (!q) return true;
@@ -147,7 +174,7 @@ export function Timeline() {
   const renderItem = (it: Item) => (
     <div style={{ contentVisibility: 'auto', containIntrinsicSize: '320px' }}>
       <SwipeRow onDelete={() => (it.type === 'trip' ? deleteTripWithUndo(it.trip) : deleteStayWithUndo(it.stay))}>
-        {it.type === 'trip' ? <TripCard trip={it.trip} /> : <StayCard stay={it.stay} />}
+        {it.type === 'trip' ? <TripCard trip={it.trip} onLongPress={tripLift(it.trip)} /> : <StayCard stay={it.stay} onLongPress={stayLift(it.stay)} />}
       </SwipeRow>
     </div>
   );
@@ -155,7 +182,7 @@ export function Timeline() {
   return (
     <div class="page">
       <div class="page-head">
-        <div class="t-large">时间线</div>
+        <LargeTitle title="时间线" />
         <div class="row mt-16">
           <div class="search">
             <Icon name="search" size={20} style={{ color: 'var(--text2)' }} />

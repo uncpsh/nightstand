@@ -18,6 +18,7 @@ export interface MapData {
 }
 
 let mapP: Promise<MapData> | null = null;
+let mapData: MapData | null = null;
 export function loadMap(): Promise<MapData> {
   if (!mapP) {
     mapP = import('./map.topo.json').then((mod: any) => {
@@ -41,11 +42,14 @@ export function loadMap(): Promise<MapData> {
       const regions = [...countries, ...us, ...cn];
       const byKey = new Map<string, MapFeature>();
       for (const f of regions) byKey.set(f.properties.key, f);
-      return { countries, us, cn, regions, cnline, byKey };
+      mapData = { countries, us, cn, regions, cnline, byKey };
+      return mapData;
     });
   }
   return mapP;
 }
+/** the parsed map if it has already loaded (lets the map render without a skeleton flash) */
+export const peekMap = () => mapData;
 
 // ---------------- countries ----------------
 export interface Country { iso2: string; num: string; zh: string; en: string }

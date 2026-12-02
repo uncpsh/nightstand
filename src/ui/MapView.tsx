@@ -4,7 +4,7 @@ import { geoMercator, geoPath, type GeoProjection } from 'd3-geo';
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { select, pointer } from 'd3-selection';
 import 'd3-transition';
-import { loadMap, type MapData } from '../data/geo';
+import { loadMap, peekMap, type MapData } from '../data/geo';
 
 export interface MapDot { key: string; lng: number; lat: number; big: boolean }
 export interface MapApi { zoomTo: (b: [[number, number], [number, number]]) => void; fitDots: () => void; reset: () => void }
@@ -43,11 +43,12 @@ export function MapView({
   const dotsG = useRef<SVGGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const tRef = useRef<ZoomTransform>(zoomIdentity);
-  const [data, setData] = useState<MapData | null>(null);
+  const [data, setData] = useState<MapData | null>(() => peekMap());
+  const [fresh] = useState(() => !peekMap()); // first load: skeleton, then fade in
   const [W, setW] = useState(0);
   const H = height;
 
-  useEffect(() => { loadMap().then(setData); }, []);
+  useEffect(() => { if (!data) loadMap().then(setData); }, []);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
@@ -144,8 +145,10 @@ export function MapView({
 
   return (
     <div class="map-wrap" ref={wrap} style={{ height: H }}>
+      {!data && <div class="skel map-skel" />}
       {paths && (
         <svg
+          class={fresh ? 'fade-in' : undefined}
           ref={svg}
           width={W}
           height={H}

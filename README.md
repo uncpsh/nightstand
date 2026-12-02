@@ -35,6 +35,22 @@ npm run icons      # regenerate the home-screen icons in public/icons
 | `src/render/` | Canvas rendering for the result card and year-in-review image (1080×1440) |
 | `src/pages/` | All pages |
 | `src/ui/` | Design-system components, map, photos, icons, illustrations |
+| `src/ui/motion.ts` | Motion system: springs (exported as CSS `linear()` curves plus a JS animator that carries gesture velocity), scroll-linked animations |
+| `src/ui/lift.tsx` `RollNum.tsx` `LargeTitle.tsx` | Long-press menu, rolling numbers, collapsing titles |
+
+## Motion
+
+All motion turns off automatically when the system "Reduce Motion" setting is on.
+
+- **Press**: shrinks to 96%, springs back to about 102% on release, then settles at 100%.
+- **Bottom nav**: the two edges of the capsule run on separate springs, so it stretches like a water drop.
+- **Pages**: push and pop slide via View Transitions (Safari 18+; older systems skip the animation).
+- **Sheets**: spring in, slide out, can be dragged down from the top, and close on a fast flick or a drag past one third.
+- **Collapsing titles and hero parallax**: CSS scroll-driven animations (Safari 26+); older systems fall back to a scroll listener.
+- **Swipe to delete**: follows the finger and settles using the release velocity.
+- **Long-press menu**: on cards in the timeline and on the home page.
+- **Numbers**: roll only when the value changes. A +1 on the challenge counter also bumps the chip.
+- **Skeletons**: only on the map's first load and on photos that have not been read yet.
 
 ## Additions to the spec (decided before coding)
 

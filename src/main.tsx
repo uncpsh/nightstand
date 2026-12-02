@@ -5,9 +5,13 @@ import { D, loadAll, refreshToday, settingsS, staysS } from './data/store';
 import { seedSample } from './data/sample';
 import { closeAllOverlays } from './ui/components';
 import { nav, route } from './ui/router';
+import { installSpringVars } from './ui/motion';
 
 // keep Safari from page-zooming on pinch (the map handles its own pinch)
 document.addEventListener('gesturestart', (e) => e.preventDefault());
+// iOS Safari only applies :active (the press-and-spring effect) when a touchstart listener exists
+document.addEventListener('touchstart', () => {}, { passive: true });
+installSpringVars();
 
 function goLiveIfActive() {
   if (!settingsS.value.ui.onboarded) return;

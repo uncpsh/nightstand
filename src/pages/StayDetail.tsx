@@ -1,5 +1,6 @@
 // §5.6 入住详情
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useScrollLinks } from '../ui/motion';
 import { D, displayCover, hotelsS, putStay, setXhsStatus, staysS, todayS, tripsS } from '../data/store';
 import { hotelDisplayName, hotelSubName } from '../data/match';
 import { nightIndex } from '../data/logic';
@@ -26,6 +27,26 @@ export function StayDetail({ id }: { id: ID }) {
     const st = d.status[s.id];
     if (st === 'done' && !s.flowDone && !s.sample) setTimeout(() => runCheckoutFlow(s.id), 350);
   }, [id]);
+  // hero photo scrolls at half speed; the hotel name shrinks away as it reaches the top bar,
+  // where it reappears small on frosted glass
+  const heroRef = useRef<HTMLDivElement>(null);
+  const heroImg = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const barBg = useRef<HTMLDivElement>(null);
+  const barTitle = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+  useScrollLinks(() => {
+    const hero = heroRef.current, bar = barRef.current, name = nameRef.current;
+    if (!hero || !bar || !name) return null;
+    const H = hero.offsetHeight, barH = bar.offsetHeight;
+    const n1 = name.getBoundingClientRect().top + window.scrollY - barH;
+    return [
+      [heroImg.current, 'parallax', 0, H],
+      [barBg.current, 'barIn', H - barH - 90, H - barH - 20],
+      [name, 'nameOut', n1 - 36, n1 + 4],
+      [barTitle.current, 'barTitleIn', n1 - 16, n1 + 12],
+    ];
+  }, [id, !!s]);
   if (!s || !hotelsS.value[s.hotelId]) return (
     <div class="page no-nav"><div class="page-head"><button class="icon-btn light" onClick={() => back()}><Icon name="left" /></button></div><Empty title="这条记录不存在" sub="可能已经删除了" /></div>
   );
@@ -54,20 +75,26 @@ export function StayDetail({ id }: { id: ID }) {
 
   return (
     <div class="page no-nav" style={{ paddingBottom: 'calc(100px + var(--sab))' }}>
-      <div style={{ position: 'relative' }}>
-        <Ph id={cover} size="full" text={cover ? '' : hotelDisplayName(h)} textCenter style={{ height: '56vh', minHeight: 320, borderRadius: 0 }}
-          onClick={() => cover && nav(`/stay/${s.id}`)} />
-        <div class="row-between" style={{ position: 'absolute', left: 16, right: 16, top: 'calc(var(--sat) + 8px)' }}>
+      <div class="hero" ref={heroRef} style={{ height: '56vh', minHeight: 320 }}>
+        <div class="hero-img" ref={heroImg}>
+          <Ph id={cover} size="full" text={cover ? '' : hotelDisplayName(h)} textCenter style={{ height: '100%', borderRadius: 0 }}
+            onClick={() => cover && nav(`/stay/${s.id}`)} />
+        </div>
+        <div style={{ position: 'absolute', left: 16, bottom: 44 }}><KindTag stay={s} long glass /></div>
+      </div>
+      <div class="topbar" ref={barRef}>
+        <div class="topbar-bg" ref={barBg} />
+        <div class="topbar-title" ref={barTitle}><span>{hotelDisplayName(h)}</span></div>
+        <div class="topbar-row">
           <button class="icon-btn glass" onClick={() => back()} aria-label="返回"><Icon name="left" /></button>
           <button class="icon-btn glass" onClick={menu} aria-label="更多"><Icon name="more" /></button>
         </div>
-        <div style={{ position: 'absolute', left: 16, bottom: 44 }}><KindTag stay={s} long glass /></div>
       </div>
 
       <div class="card" style={{ marginTop: -28, position: 'relative', borderRadius: 28, padding: '24px 20px' }}>
         <button class="col press" style={{ textAlign: 'left', width: '100%' }} onClick={() => nav(`/hotel/${h.id}`)}>
           <div class="row" style={{ gap: 6 }}>
-            <span class="t-large flex1" style={{ fontSize: 28 }}>{hotelDisplayName(h)}</span>
+            <span class="t-large flex1" ref={nameRef} style={{ fontSize: 28, transformOrigin: 'left center' }}>{hotelDisplayName(h)}</span>
             <Icon name="right" />
           </div>
           {hotelSubName(h) && <div class="t-cap">{hotelSubName(h)}</div>}

@@ -7,6 +7,8 @@ import { fmtDisplay } from '../data/money';
 import { hotelDisplayName } from '../data/match';
 import type { ComponentChildren } from 'preact';
 import { fmtNum, pct } from '../lib/util';
+import { LargeTitle } from '../ui/LargeTitle';
+import { RollNum } from '../ui/RollNum';
 import { Toggle } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { nav } from '../ui/router';
@@ -48,14 +50,14 @@ export function Stats() {
 
   return (
     <div class="page">
-      <div class="page-head"><div class="t-large">统计</div></div>
+      <div class="page-head"><LargeTitle title="统计" /></div>
       <div class="px col gap-12">
         <Card title="足迹">
           <div class="stat-grid">
-            <Big v={d.totals.countries} l="国家/地区" />
-            <Big v={d.totals.cities} l="城市" />
-            <Big v={d.totals.hotels} l="酒店" />
-            <Big v={d.totals.nights} l="晚" />
+            <Big v={<RollNum k="countries" value={d.totals.countries} />} l="国家/地区" />
+            <Big v={<RollNum k="cities" value={d.totals.cities} />} l="城市" />
+            <Big v={<RollNum k="hotels" value={d.totals.hotels} />} l="酒店" />
+            <Big v={<RollNum k="nights" value={d.totals.nights} />} l="晚" />
           </div>
           {st.perYear.length > 0 && (
             <>
@@ -87,7 +89,7 @@ export function Stats() {
           )}
         </Card>
 
-        <Card title="挑战进度" right={<span class="t-cap num">{d.maxNumber}/100</span>}>
+        <Card title="挑战进度" right={<span class="t-cap num"><RollNum k="challenge" value={d.maxNumber} />/100</span>}>
           <div class="progress"><div style={{ width: `${Math.min(100, d.maxNumber)}%` }} /></div>
           <div class="kv mt-8"><span>已正式编号</span><span class="num">{d.numberedCount} 家</span></div>
           <div class="kv"><span>已锁定的编号</span><span class="num">{d.lockedL ? `第1–${d.lockedL}家` : '还没有'}</span></div>

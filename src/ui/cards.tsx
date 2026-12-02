@@ -6,6 +6,7 @@ import { Ph } from './photo';
 import { nav } from './router';
 import { Icon } from './icons';
 import type { StayKind } from '../data/logic';
+import { useLongPress } from './lift';
 
 export function kindText(k: StayKind | undefined, long = false): string {
   if (!k) return '';
@@ -38,14 +39,15 @@ export function KindTag({ stay, long, glass }: { stay: Stay; long?: boolean; gla
 }
 
 /** 单独入住卡片：大圆角大图 + 下方信息 */
-export function StayCard({ stay, onClick }: { stay: Stay; onClick?: () => void }) {
+export function StayCard({ stay, onClick, onLongPress }: { stay: Stay; onClick?: () => void; onLongPress?: (el: HTMLElement) => void }) {
   const h = hotelsS.value[stay.hotelId];
   const d = D.value;
+  const lp = useLongPress(onLongPress);
   if (!h) return null;
   const nights = d.nights[stay.id] ?? 0;
   const cover = displayCover(stay);
   return (
-    <div class="press" onClick={onClick ?? (() => nav(`/stay/${stay.id}`))} style={{ opacity: d.status[stay.id] === 'cancelled' ? 0.55 : 1 }}>
+    <div class="press" {...lp} onClick={onClick ?? (() => nav(`/stay/${stay.id}`))} style={{ opacity: d.status[stay.id] === 'cancelled' ? 0.55 : 1 }}>
       <Ph id={cover} text={hotelDisplayName(h)} style={{ aspectRatio: '4 / 3' }}>
         <div style={{ position: 'absolute', left: 12, top: 12 }}><KindTag stay={stay} glass={!!cover} /></div>
       </Ph>
@@ -80,15 +82,16 @@ export function StayRow({ stay, showHotel = true }: { stay: Stay; showHotel?: bo
 }
 
 /** 旅行合集卡片：粉彩封套 + 横向拼 3 张照片（不够用酒店名文字块补） */
-export function TripCard({ trip }: { trip: Trip }) {
+export function TripCard({ trip, onLongPress }: { trip: Trip; onLongPress?: (el: HTMLElement) => void }) {
   const d = D.value;
+  const lp = useLongPress(onLongPress);
   const info = d.trips[trip.id];
   const photos = tripPhotos(trip.id, 3);
   const stays = info?.live ?? [];
   const fillers = stays.map((s) => hotelDisplayName(hotelsS.value[s.hotelId]));
   const cells = [0, 1, 2].map((i) => ({ id: photos[i] ?? null, text: photos[i] ? '' : fillers[i - photos.length] ?? fillers[i] ?? trip.name }));
   return (
-    <div class={'env press env-' + trip.color} onClick={() => nav(`/trip/${trip.id}`)}>
+    <div class={'env press env-' + trip.color} {...lp} onClick={() => nav(`/trip/${trip.id}`)}>
       <div class="env-strip">
         {cells.map((c) => <Ph id={c.id} text={c.text} />)}
       </div>
@@ -103,13 +106,14 @@ export function TripCard({ trip }: { trip: Trip }) {
 }
 
 /** 最近住过：横向滑动的大图卡片，毛玻璃信息条叠在照片上 */
-export function PhotoTile({ stay, width = 236 }: { stay: Stay; width?: number }) {
+export function PhotoTile({ stay, width = 236, onLongPress }: { stay: Stay; width?: number; onLongPress?: (el: HTMLElement) => void }) {
   const h = hotelsS.value[stay.hotelId];
   const d = D.value;
+  const lp = useLongPress(onLongPress);
   if (!h) return null;
   const cover = displayCover(stay);
   return (
-    <div class="press" style={{ width }} onClick={() => nav(`/stay/${stay.id}`)}>
+    <div class="press" style={{ width }} {...lp} onClick={() => nav(`/stay/${stay.id}`)}>
       <Ph id={cover} text={cover ? '' : hotelDisplayName(h)} style={{ width, height: Math.round(width * 1.25) }} textCenter>
         <div style={{ position: 'absolute', left: 10, top: 10 }}><KindTag stay={stay} glass /></div>
         <div class="glass" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, borderRadius: 18, padding: '10px 12px' }}>

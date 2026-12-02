@@ -12,6 +12,8 @@ import type { Hotel, Stay } from '../data/types';
 import { diffDays } from '../lib/dates';
 import { startNewStay, startBackfill } from './flows';
 import { runBackup } from './backupActions';
+import { stayLift, tripLift } from './Timeline';
+import { bump, RollNum } from '../ui/RollNum';
 
 export function needsBackupReminder(): boolean {
   const s = settingsS.value;
@@ -148,17 +150,17 @@ export function Home() {
           <>
             <div class="px row-between">
               <div class="t-title">我的足迹</div>
-              <button class="chip sm on" onClick={() => nav('/stats')}>挑战 第{d.maxNumber}/100家</button>
+              <button class="chip sm on" onClick={() => nav('/stats')}>挑战 第<RollNum k="challenge" value={d.maxNumber} onUp={(el) => bump(el.closest('.chip'))} />/100家</button>
             </div>
             <div class="px stat-grid mt-16">
-              {[
-                ['国家/地区', d.totals.countries],
-                ['城市', d.totals.cities],
-                ['酒店', d.totals.hotels],
-                ['晚', d.totals.nights],
-              ].map(([l, v]) => (
+              {([
+                ['countries', '国家/地区', d.totals.countries],
+                ['cities', '城市', d.totals.cities],
+                ['hotels', '酒店', d.totals.hotels],
+                ['nights', '晚', d.totals.nights],
+              ] as const).map(([k, l, v]) => (
                 <div>
-                  <div class="big-num">{v}</div>
+                  <div class="big-num"><RollNum k={k} value={v} /></div>
                   <div class="lbl">{l}</div>
                 </div>
               ))}
@@ -167,7 +169,7 @@ export function Home() {
             {nextUp && (
               <div class="px">
                 <div class="section-title"><h3>即将出发</h3><span class="t-cap">还有 {Math.max(0, diffDays(today, nextUp.checkIn))} 天</span></div>
-                {nextTrip ? <TripCard trip={nextTrip} /> : <StayRow stay={nextUp} />}
+                {nextTrip ? <TripCard trip={nextTrip} onLongPress={tripLift(nextTrip)} /> : <StayRow stay={nextUp} />}
               </div>
             )}
 
@@ -175,12 +177,12 @@ export function Home() {
               <>
                 <div class="px section-title"><h3>最近住过</h3><button class="link-btn t-cap" onClick={() => nav('/timeline')}>全部</button></div>
                 <div class="hscroll">
-                  {recent.map((s) => <PhotoTile stay={s} />)}
+                  {recent.map((s) => <PhotoTile stay={s} onLongPress={stayLift(s)} />)}
                 </div>
               </>
             )}
             {!recent.length && !nextUp && (
-              <div class="px mt-24"><StayCard stay={Object.values(staysS.value)[0]} /></div>
+              <div class="px mt-24"><StayCard stay={Object.values(staysS.value)[0]} onLongPress={stayLift(Object.values(staysS.value)[0])} /></div>
             )}
           </>
         )}
