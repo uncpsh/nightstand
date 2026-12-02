@@ -43,11 +43,26 @@ export function usePhotoUrl(id: ID | null | undefined, size: 'thumb' | 'full' = 
   return url;
 }
 
-/** Photo box: shows the image, or a text block (hotel name) when there is none. */
+/** thin-line hotel drawing for cards without a photo */
+export function HotelLine() {
+  return (
+    <svg class="ph-illus" viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M22 92V24l38-14 38 14v68" />
+      <path d="M10 92h100" />
+      <path d="M50 92V72a10 10 0 0 1 20 0v20" />
+      <path d="M34 34h10v10H34zM55 34h10v10H55zM76 34h10v10H76zM34 54h10v10H34zM76 54h10v10H76z" />
+      <path d="M44 66h32" />
+    </svg>
+  );
+}
+
+/** Photo box: shows the image; without one, either a text block or (blank) a warm placeholder with a line drawing. */
 export function Ph({
-  id, size = 'thumb', text, class: cls, style, onClick, children, textCenter,
+  id, size = 'thumb', text, class: cls, style, onClick, children, textCenter, blank,
 }: {
   id: ID | null | undefined; size?: 'thumb' | 'full'; text?: string; class?: string; style?: any; onClick?: () => void; children?: ComponentChildren; textCenter?: boolean;
+  /** no photo → warm grey + line drawing instead of repeating the hotel name */
+  blank?: boolean;
 }) {
   const url = usePhotoUrl(id ?? null, size);
   // photos not yet in the URL cache: shimmer while IndexedDB reads them, then fade in over 300 ms
@@ -59,8 +74,8 @@ export function Ph({
   }, [id, size]);
   const loading = !!id && !url && !missing;
   return (
-    <div class={'ph ' + (loading ? 'skel ' : '') + (cls || '')} style={style} onClick={onClick}>
-      {url ? <img class={fresh ? 'fade-in' : undefined} src={url} alt="" loading="lazy" decoding="async" /> : !loading && text ? <div class={'ph-text' + (textCenter ? ' center' : '')}>{text}</div> : null}
+    <div class={'ph ' + (loading ? 'skel ' : '') + (!url && !loading && blank ? 'ph-blank ' : '') + (cls || '')} style={style} onClick={onClick}>
+      {url ? <img class={fresh ? 'fade-in' : undefined} src={url} alt="" loading="lazy" decoding="async" /> : !loading && blank ? <HotelLine /> : !loading && text ? <div class={'ph-text' + (textCenter ? ' center' : '')}>{text}</div> : null}
       {children}
     </div>
   );

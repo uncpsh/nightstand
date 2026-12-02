@@ -1,7 +1,8 @@
 // §5.12 统计
 import { D, hotelsS, settingsS, updateSettings } from '../data/store';
 import { computeStats, type Rate } from '../data/stats';
-import { brandsOf } from '../data/brands';
+import { collectibleBrandsOf, type Brand } from '../data/brands';
+import { useState } from 'preact/hooks';
 import { GROUPS } from '../data/constants';
 import { fmtDisplay } from '../data/money';
 import { hotelDisplayName } from '../data/match';
@@ -40,18 +41,40 @@ function Big({ v, l }: { v: ComponentChildren; l: string }) {
   return <div><div class="big-num">{v}</div><div class="t-cap">{l}</div></div>;
 }
 
+/** visited brands first (solid); the rest folded to two rows */
+function BrandWall({ label, list, visited }: { label: string; list: Brand[]; visited: Set<string> }) {
+  const [open, setOpen] = useState(false);
+  const sorted = [...list.filter((b) => visited.has(b.id)), ...list.filter((b) => !visited.has(b.id))];
+  const got = sorted.filter((b) => visited.has(b.id)).length;
+  return (
+    <div class="mb-16">
+      <div class="row-between mb-8"><span style={{ fontWeight: 600 }}>{label}</span><span class="t-cap num">{got}/{list.length}</span></div>
+      <div class={'brand-wall' + (open ? '' : ' folded')} style={open ? { maxHeight: 600 } : undefined}>
+        <div class="opts" style={{ gap: 6 }}>
+          {sorted.map((b) => <span class={'chip sm static' + (visited.has(b.id) ? ' on' : ' muted')}>{b.label ?? b.zh}</span>)}
+        </div>
+      </div>
+      {list.length > 8 && (
+        <button class="fold-btn" onClick={() => setOpen(!open)}>{open ? '收起' : `展开全部 ${list.length} 个品牌`}</button>
+      )}
+    </div>
+  );
+}
+
 export function Stats() {
   const d = D.value;
   const hotels = hotelsS.value;
   const settings = settingsS.value;
   const st = computeStats(d, hotels, settings);
   const maxY = Math.max(1, ...st.perYear.map((x) => x.n));
+  const latestId = Object.keys(d.hotelNumber).find((id) => d.hotelNumber[id] === d.maxNumber);
+  const latest = latestId ? hotels[latestId] : undefined;
   const avgSpend = (k: 'cash' | 'points' | 'pointsCash') => (st.spend[k].nights ? fmtDisplay(st.spend[k].usd / st.spend[k].nights, settings) : '—');
 
   return (
     <div class="page">
       <div class="page-head"><LargeTitle title="统计" /></div>
-      <div class="px col gap-12">
+      <div class="px col gap-16">
         <Card title="足迹">
           <div class="stat-grid">
             <Big v={<RollNum k="countries" value={d.totals.countries} />} l="国家/地区" />
@@ -89,10 +112,12 @@ export function Stats() {
           )}
         </Card>
 
+        {(d.maxNumber > 0 || Object.keys(d.predicted).length > 0) && (
         <Card title="挑战进度" right={<span class="t-cap num"><RollNum k="challenge" value={d.maxNumber} />/100</span>}>
           <div class="progress"><div style={{ width: `${Math.min(100, d.maxNumber)}%` }} /></div>
           <div class="kv mt-8"><span>已正式编号</span><span class="num">{d.numberedCount} 家</span></div>
-          <div class="kv"><span>已锁定的编号</span><span class="num">{d.lockedL ? `第1–${d.lockedL}家` : '还没有'}</span></div>
+          <div class="kv"><span>最新编号</span><span class="ellipsis" style={{ maxWidth: '62%' }}>{latest ? `第 ${d.maxNumber} 家 · ${hotelDisplayName(latest)}` : '暂无编号'}</span></div>
+          {d.lockedL > 0 && <div class="kv"><span>已锁定（发过小红书）</span><span class="num">第1–{d.lockedL}家</span></div>}
           {Object.keys(d.predicted).length > 0 && <div class="kv"><span>即将入住的新店</span><span class="num">{Object.keys(d.predicted).length} 家</span></div>}
           {d.gaps.length > 0 && (
             <div class="row t-cap mt-8" style={{ gap: 6, color: 'var(--text)' }}>
@@ -100,20 +125,12 @@ export function Stats() {
             </div>
           )}
         </Card>
+        )}
 
         <Card title="品牌收集">
-          {GROUPS.filter((g) => brandsOf(g.id).length).map((g) => {
-            const list = brandsOf(g.id);
-            const got = list.filter((b) => st.brandsVisited.has(b.id)).length;
-            return (
-              <div class="mb-16">
-                <div class="row-between mb-8"><span style={{ fontWeight: 600 }}>{g.label}</span><span class="t-cap num">{got}/{list.length}</span></div>
-                <div class="opts" style={{ gap: 6 }}>
-                  {list.map((b) => <span class={'chip sm static' + (st.brandsVisited.has(b.id) ? ' on' : ' muted')}>{b.zh}</span>)}
-                </div>
-              </div>
-            );
-          })}
+          {GROUPS.filter((g) => collectibleBrandsOf(g.id).length).map((g) => (
+            <BrandWall label={g.label} list={collectibleBrandsOf(g.id)} visited={st.brandsVisited} />
+          ))}
         </Card>
 
         <Card title="升级实测">

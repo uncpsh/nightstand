@@ -70,7 +70,9 @@ export interface Derived {
 }
 
 export function isFootprint(s: Stay, st: StayStatus): boolean {
-  return !s.sample && !s.cancelled && (st === 'active' || st === 'done');
+  // samples count toward the map and footprint totals so a new user doesn't see a wall of zeros;
+  // they stay out of the 100-hotel numbering (see qualifying below)
+  return !s.cancelled && (st === 'active' || st === 'done');
 }
 
 export function derive(

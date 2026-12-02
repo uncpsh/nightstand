@@ -6,6 +6,10 @@ export interface Brand {
   zh: string; // display name (Chinese if there is a settled one)
   en: string;
   kw?: string[]; // extra match keywords (normalized lowercase / Chinese)
+  /** short display label where zh alone is ambiguous (凯悦酒店 vs the generic 凯悦) */
+  label?: string;
+  /** catch-all used for detection only; not a real sub-brand, hidden from the brand collection */
+  generic?: boolean;
 }
 
 // Ordered so that more specific names come before generic ones (matching uses longest keyword anyway).
@@ -19,7 +23,7 @@ export const BRANDS: Brand[] = [
   { id: 'miraval', group: 'hyatt', zh: 'Miraval', en: 'Miraval' },
   { id: 'unbound', group: 'hyatt', zh: '凯悦臻选', en: 'The Unbound Collection', kw: ['unbound collection', 'unbound'] },
   { id: 'the-standard', group: 'hyatt', zh: 'The Standard', en: 'The Standard', kw: ['the standard'] },
-  { id: 'hyatt-regency', group: 'hyatt', zh: '凯悦酒店', en: 'Hyatt Regency', kw: ['hyatt regency', '凯悦酒店'] },
+  { id: 'hyatt-regency', group: 'hyatt', zh: '凯悦酒店', en: 'Hyatt Regency', kw: ['hyatt regency', '凯悦酒店'], label: '凯悦 Regency' },
   { id: 'hyatt-centric', group: 'hyatt', zh: '凯悦尚萃', en: 'Hyatt Centric' },
   { id: 'hyatt-vivid', group: 'hyatt', zh: 'Hyatt Vivid', en: 'Hyatt Vivid' },
   { id: 'jdv', group: 'hyatt', zh: 'JdV by Hyatt', en: 'JdV by Hyatt', kw: ['jdv'] },
@@ -34,7 +38,7 @@ export const BRANDS: Brand[] = [
   { id: 'secrets', group: 'hyatt', zh: 'Secrets', en: 'Secrets Resorts', kw: ['secrets'] },
   { id: 'dreams', group: 'hyatt', zh: 'Dreams', en: 'Dreams Resorts', kw: ['dreams resort'] },
   { id: 'zoetry', group: 'hyatt', zh: 'Zoëtry', en: 'Zoëtry', kw: ['zoetry'] },
-  { id: 'hyatt', group: 'hyatt', zh: '凯悦', en: 'Hyatt', kw: ['hyatt', '凯悦'] },
+  { id: 'hyatt', group: 'hyatt', zh: '凯悦', en: 'Hyatt', kw: ['hyatt', '凯悦'], generic: true },
 
   // ---------------- Hilton ----------------
   { id: 'waldorf', group: 'hilton', zh: '华尔道夫', en: 'Waldorf Astoria', kw: ['waldorf'] },
@@ -140,5 +144,7 @@ export const BRANDS: Brand[] = [
 ];
 
 export const brandById = (id: string) => BRANDS.find((b) => b.id === id);
-export const brandLabel = (id: string) => brandById(id)?.zh ?? id;
+export const brandLabel = (id: string) => { const b = brandById(id); return b ? b.label ?? b.zh : id; };
+/** brands shown in the collection (no catch-alls) */
+export const collectibleBrandsOf = (g: Group) => BRANDS.filter((b) => b.group === g && !b.generic);
 export const brandsOf = (g: Group) => BRANDS.filter((b) => b.group === g);

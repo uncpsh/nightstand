@@ -185,7 +185,8 @@ export function MapView({
                 ) : (
                 <g key={d.key} data-x={d.p[0]} data-y={d.p[1]} onClick={(e) => { if (onPick) return; e.stopPropagation(); onDot?.(d.key); }} style={{ cursor: 'pointer' }}>
                   <circle r={14} fill="transparent" />
-                  <circle r={d.big ? 5.5 : 3.5} style={{ fill: 'var(--dot-fill)', stroke: 'var(--dot-stroke)', strokeWidth: 1.5 }} />
+                  <circle r={d.big ? 11 : 8} class="dot-halo" />
+                  <circle r={d.big ? 5.5 : 4} style={{ fill: 'var(--dot-fill)', stroke: 'var(--dot-stroke)', strokeWidth: 1.5 }} />
                 </g>
                 )
               ) : null,

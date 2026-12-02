@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
+import { Segmented } from '../ui/Segmented';
 import { D, deleteSampleData, hotelsS, settingsS, staysS, todayS, tripsS, updateUi } from '../data/store';
 import { cityKey, mapRegionKey, nightIndex } from '../data/logic';
 import { hotelDisplayName } from '../data/match';
@@ -13,7 +14,7 @@ import { diffDays } from '../lib/dates';
 import { startNewStay, startBackfill } from './flows';
 import { runBackup } from './backupActions';
 import { stayLift, tripLift } from './Timeline';
-import { bump, RollNum } from '../ui/RollNum';
+import { RollNum } from '../ui/RollNum';
 
 export function needsBackupReminder(): boolean {
   const s = settingsS.value;
@@ -59,6 +60,7 @@ export function Home() {
   const settings = settingsS.value;
   const today = todayS.value;
   const apiRef = useRef<MapApi | null>(null);
+  const [view, setView] = useState<'all' | 'us' | 'asia'>('all');
   const mapH = Math.max(300, Math.min(440, Math.round(window.innerHeight * 0.5)));
 
   const { visited, dots, fitKey } = useMemo(() => {
@@ -99,7 +101,7 @@ export function Home() {
   return (
     <div class="page">
       <div style={{ position: 'relative' }}>
-        <MapView visited={visited} dots={dots} height={mapH} onRegion={onRegion} onDot={onDot} apiRef={apiRef} autoFitKey={fitKey} />
+        <div class="map-fade"><MapView visited={visited} dots={dots} height={mapH} onRegion={onRegion} onDot={onDot} apiRef={apiRef} autoFitKey={fitKey} /></div>
         <div class="col gap-8" style={{ position: 'absolute', left: 16, right: 16, top: 'calc(var(--sat) + 12px)', pointerEvents: 'none' }}>
           {active && (
             <button class="glass row press" style={{ pointerEvents: 'auto', alignSelf: 'flex-start', height: 44, padding: '0 16px', borderRadius: 999, fontWeight: 600, fontSize: 15, maxWidth: '100%' }}
@@ -110,15 +112,14 @@ export function Home() {
             </button>
           )}
           {hasSample && (
-            <div class="banner" style={{ pointerEvents: 'auto' }}>
-              <Icon name="info" size={20} />
-              <span class="flex1">这是示例数据</span>
-              <button class="btn small" onClick={async () => {
+            <div class="banner-lite" style={{ pointerEvents: 'auto' }}>
+              <span class="flex1">正在看示例数据</span>
+              <button onClick={async () => {
                 if (await confirmDialog({ title: '删除示例数据？', message: '只删除两条示例入住，你自己记的内容不受影响。', ok: '删除', danger: true })) {
                   await deleteSampleData();
                   toast('示例数据已删除');
                 }
-              }}>一键删除</button>
+              }}>清空示例</button>
             </div>
           )}
           {showBackup && (
@@ -130,10 +131,12 @@ export function Home() {
             </div>
           )}
         </div>
-        <div class="row" style={{ position: 'absolute', left: 16, bottom: 44, gap: 8 }}>
-          <button class="chip" onClick={() => apiRef.current?.reset()}>全球</button>
-          <button class="chip" onClick={() => apiRef.current?.zoomTo(VIEWS.us)}>美国</button>
-          <button class="chip" onClick={() => apiRef.current?.zoomTo(VIEWS.asia)}>亚洲</button>
+        <div style={{ position: 'absolute', left: 16, bottom: 44 }}>
+          <Segmented value={view} onChange={(v) => {
+            setView(v);
+            if (v === 'all') apiRef.current?.reset();
+            else apiRef.current?.zoomTo(v === 'us' ? VIEWS.us : VIEWS.asia);
+          }} options={[{ id: 'all', label: '全球' }, { id: 'us', label: '美国' }, { id: 'asia', label: '亚洲' }]} />
         </div>
       </div>
 
@@ -150,7 +153,6 @@ export function Home() {
           <>
             <div class="px row-between">
               <div class="t-title">我的足迹</div>
-              <button class="chip sm on" onClick={() => nav('/stats')}><span>挑战 第<RollNum k="challenge" value={d.maxNumber} onUp={(el) => bump(el.closest('.chip'))} />/100家</span></button>
             </div>
             <div class="px stat-grid mt-16">
               {([

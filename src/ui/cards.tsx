@@ -48,15 +48,15 @@ export function StayCard({ stay, onClick, onLongPress }: { stay: Stay; onClick?:
   const cover = displayCover(stay);
   return (
     <div class="press" {...lp} onClick={onClick ?? (() => nav(`/stay/${stay.id}`))} style={{ opacity: d.status[stay.id] === 'cancelled' ? 0.55 : 1 }}>
-      <Ph id={cover} text={hotelDisplayName(h)} style={{ aspectRatio: '4 / 3' }}>
-        <div style={{ position: 'absolute', left: 12, top: 12 }}><KindTag stay={stay} glass={!!cover} /></div>
+      <Ph id={cover} blank style={{ aspectRatio: '4 / 3' }}>
+        <div style={{ position: 'absolute', left: 12, top: 12 }}><KindTag stay={stay} glass /></div>
       </Ph>
-      <div style={{ padding: '10px 4px 0' }}>
+      <div style={{ padding: '12px 4px 0' }}>
         <div class="row-between">
-          <div class="ellipsis" style={{ fontSize: 17, fontWeight: 600 }}>{hotelDisplayName(h)}</div>
-          {stay.rating != null && <div class="num t-cap-strong">{stay.rating}/10</div>}
+          <div class="ellipsis" style={{ fontSize: 17, fontWeight: 600, color: 'var(--text)' }}>{hotelDisplayName(h)}</div>
+          {stay.rating != null && <span class="rate-pill num">{stay.rating} / 10</span>}
         </div>
-        <div class="t-cap ellipsis">
+        <div class="card-meta ellipsis" style={{ marginTop: 2 }}>
           {[h.cityName, stayDateText(stay, nights), stay.finalRoom || stay.review.bookedRoom].filter(Boolean).join(' · ')}
         </div>
       </div>
@@ -114,13 +114,13 @@ export function PhotoTile({ stay, width = 236, onLongPress }: { stay: Stay; widt
   const cover = displayCover(stay);
   return (
     <div class="press" style={{ width }} {...lp} onClick={() => nav(`/stay/${stay.id}`)}>
-      <Ph id={cover} text={cover ? '' : hotelDisplayName(h)} style={{ width, height: Math.round(width * 1.25) }} textCenter>
+      <Ph id={cover} blank style={{ width, height: Math.round(width * 1.05) }}>
         <div style={{ position: 'absolute', left: 10, top: 10 }}><KindTag stay={stay} glass /></div>
-        <div class="glass" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, borderRadius: 18, padding: '10px 12px' }}>
-          <div class="ellipsis" style={{ fontWeight: 600, fontSize: 15 }}>{hotelDisplayName(h)}</div>
-          <div class="ellipsis" style={{ fontSize: 12, opacity: 0.75 }}>{h.cityName} · {stayDateText(stay, d.nights[stay.id] ?? 0, true)}</div>
-        </div>
       </Ph>
+      <div style={{ padding: '10px 4px 0' }}>
+        <div class="ellipsis" style={{ fontWeight: 600, fontSize: 16 }}>{hotelDisplayName(h)}</div>
+        <div class="card-meta ellipsis">{h.cityName} · {stayDateText(stay, d.nights[stay.id] ?? 0, true)}</div>
+      </div>
     </div>
   );
 }

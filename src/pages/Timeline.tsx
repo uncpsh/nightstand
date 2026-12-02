@@ -183,7 +183,9 @@ export function Timeline() {
     <div class="page">
       <div class="page-head">
         <LargeTitle title="时间线" />
-        <div class="row mt-16">
+      </div>
+      <div class="sticky-search">
+        <div class="row">
           <div class="search">
             <Icon name="search" size={20} style={{ color: 'var(--text2)' }} />
             <input value={f.q} placeholder="搜酒店、城市、品牌" onInput={(e) => set({ q: (e.target as HTMLInputElement).value })} />

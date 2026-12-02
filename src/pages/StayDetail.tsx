@@ -77,7 +77,7 @@ export function StayDetail({ id }: { id: ID }) {
     <div class="page no-nav" style={{ paddingBottom: 'calc(100px + var(--sab))' }}>
       <div class="hero" ref={heroRef} style={{ height: '56vh', minHeight: 320 }}>
         <div class="hero-img" ref={heroImg}>
-          <Ph id={cover} size="full" text={cover ? '' : hotelDisplayName(h)} textCenter style={{ height: '100%', borderRadius: 0 }}
+          <Ph id={cover} size="full" blank style={{ height: '100%', borderRadius: 0 }}
             onClick={() => cover && nav(`/stay/${s.id}`)} />
         </div>
         <div style={{ position: 'absolute', left: 16, bottom: 44 }}><KindTag stay={s} long glass /></div>
