@@ -1,6 +1,10 @@
-# 住过的地方
+# Nightstand
 
-A hotel footprint and stay-diary PWA for phones. It works offline, and all data stays in this phone's IndexedDB.
+A hotel footprint and stay-diary PWA for phones (working title in the spec: 住过的地方). It works offline, and all data stays in this phone's IndexedDB.
+
+Live at https://uncpsh.github.io/nightstand/ . To publish a new version, run `npm run deploy`: it builds and force-pushes `dist/` to the `gh-pages` branch.
+
+Internal identifiers stay `zhuguo` (IndexedDB name, backup file marker), so renaming the app does not affect stored data or old backups.
 
 ## Running locally
 

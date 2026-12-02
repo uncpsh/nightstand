@@ -272,7 +272,7 @@ export function Settings() {
         </button>
       </Sec>
 
-      <div class="t-cap px mt-24" style={{ textAlign: 'center' }}>住过的地方 · 数据版本 {s.dataVersion} · 所有数据只存在这台手机上</div>
+      <div class="t-cap px mt-24" style={{ textAlign: 'center' }}>Nightstand · 数据版本 {s.dataVersion} · 所有数据只存在这台手机上</div>
     </div>
   );
 }

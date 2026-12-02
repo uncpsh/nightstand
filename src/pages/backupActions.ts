@@ -28,7 +28,7 @@ const stamp = () => localToday().replace(/-/g, '');
 
 export async function buildBackup(kind: 'quick' | 'full'): Promise<{ blob: Blob; name: string }> {
   if (kind === 'quick') {
-    return { blob: new Blob([JSON.stringify(snapshot())], { type: 'application/json' }), name: `住过的地方-快速备份-${stamp()}.json` };
+    return { blob: new Blob([JSON.stringify(snapshot())], { type: 'application/json' }), name: `Nightstand-快速备份-${stamp()}.json` };
   }
   const files: Zippable = { 'data.json': [strToU8(JSON.stringify(snapshot())), { level: 6 }] };
   const metas = Object.values(photosS.value);
@@ -38,7 +38,7 @@ export async function buildBackup(kind: 'quick' | 'full'): Promise<{ blob: Blob;
     files[`photos/${d.id}.jpg`] = [new Uint8Array(await d.full.arrayBuffer()), { level: 0 }];
     files[`photos/${d.id}_thumb.jpg`] = [new Uint8Array(await d.thumb.arrayBuffer()), { level: 0 }];
   }
-  return { blob: new Blob([zipSync(files)], { type: 'application/zip' }), name: `住过的地方-完整备份-${stamp()}.zip` };
+  return { blob: new Blob([zipSync(files)], { type: 'application/zip' }), name: `Nightstand-完整备份-${stamp()}.zip` };
 }
 
 export async function runBackup(kind: 'quick' | 'full'): Promise<boolean> {
@@ -75,7 +75,7 @@ export async function readBackupFile(file: File): Promise<{ data: BackupData; ph
   } else {
     data = JSON.parse(new TextDecoder().decode(buf));
   }
-  if (data?.app !== 'zhuguo' || !Array.isArray(data.stays)) throw new Error('这不是「住过的地方」的备份文件');
+  if (data?.app !== 'zhuguo' || !Array.isArray(data.stays)) throw new Error('这不是「Nightstand」的备份文件');
   return { data: migrateBackup(data), photoData };
 }
 
@@ -172,7 +172,7 @@ export async function exportCSV() {
       ];
     });
   const csv = '﻿' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
-  const r = await shareOrDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `住过的地方-入住-${stamp()}.csv`);
+  const r = await shareOrDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `Nightstand-入住-${stamp()}.csv`);
   if (r === 'downloaded') toast('CSV 已下载');
 }
 

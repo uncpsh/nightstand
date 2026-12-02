@@ -48,7 +48,7 @@ export function YearReview() {
               if (!cRef.current) return;
               setBusy(true);
               try {
-                const r = await shareOrDownload(await canvasToPng(cRef.current), `住过的地方-${year}年度回顾.png`);
+                const r = await shareOrDownload(await canvasToPng(cRef.current), `Nightstand-${year}年度回顾.png`);
                 if (r === 'downloaded') toast('图片已下载');
               } finally { setBusy(false); }
             }}><Icon name="download" size={20} />{busy ? '导出中…' : '保存图片'}</button>

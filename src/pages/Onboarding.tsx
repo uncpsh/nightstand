@@ -40,7 +40,7 @@ export function Onboarding() {
         <div class="card card-pad col gap-24 mt-32">
           <Step n={1}><div class="row" style={{ gap: 8 }}>点 Safari 底部的分享按钮 <span class="icon-btn light" style={{ width: 36, height: 36 }}><Icon name="share" size={18} /></span></div></Step>
           <Step n={2}><div class="row" style={{ gap: 8 }}>往下滑，选「添加到主屏幕」 <span class="icon-btn light" style={{ width: 36, height: 36 }}><Icon name="plus" size={18} /></span></div></Step>
-          <Step n={3}><div>回到主屏幕，从「住过的地方」图标打开</div></Step>
+          <Step n={3}><div>回到主屏幕，从「Nightstand」图标打开</div></Step>
         </div>
         <div class="flex1" />
         <button class="btn secondary block" onClick={finish}>继续在这里用</button>

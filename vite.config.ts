@@ -17,8 +17,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
       manifest: {
-        name: '住过的地方',
-        short_name: '住过的地方',
+        name: 'Nightstand',
+        short_name: 'Nightstand',
         lang: 'zh-CN',
         start_url: './',
         scope: './',

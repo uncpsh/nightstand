@@ -44,7 +44,7 @@ export async function renderYearReview(d: Derived, hotels: Record<ID, Hotel>, se
   ctx.fillText(String(year), x0 - 6, yy - 10);
   ctx.font = font(32, 500);
   ctx.fillStyle = t.fg2;
-  const tag = '住过的地方 · 年度回顾';
+  const tag = 'Nightstand · 年度回顾';
   ctx.fillText(tag, cx + cw - 56 - ctx.measureText(tag).width, yy + 100);
   yy += 150 + 28;
 
