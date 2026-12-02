@@ -6,6 +6,7 @@ import { seedSample } from './data/sample';
 import { closeAllOverlays } from './ui/components';
 import { nav, route } from './ui/router';
 import { installSpringVars } from './ui/motion';
+import { announceUpdate, setupAutoUpdate } from './updater';
 
 // keep Safari from page-zooming on pinch (the map handles its own pinch)
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -29,6 +30,8 @@ async function start() {
   if (!settingsS.value.ui.sampleSeeded && Object.keys(staysS.value).length === 0) await seedSample();
   // 冷启动：有入住中的记录就直接进入「入住中」
   if (route.value.path === '/') goLiveIfActive();
+  announceUpdate();
+  setupAutoUpdate();
 
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {

@@ -4,6 +4,12 @@ A hotel footprint and stay-diary PWA for phones (working title in the spec: 住�
 
 Live at https://uncpsh.github.io/nightstand/ . To publish a new version, run `npm run deploy`: it builds and force-pushes `dist/` to the `gh-pages` branch.
 
+Updates are automatic (`src/updater.ts`):
+- **When it checks:** when the app opens, when it returns to the foreground, and once an hour.
+- **How it switches:** the new version downloads in the background. The page then reloads into it, but only when nothing is in progress (no sheet or menu open, no typing, no unsent note), or when the app goes to the background.
+- **After switching:** the app shows 「已更新到最新版本」 ("Updated to the latest version"), and the bottom of Settings shows the build time.
+- **Delay:** GitHub Pages caches `sw.js` for up to 10 minutes, so a new deploy can take that long to reach phones.
+
 Internal identifiers stay `zhuguo` (IndexedDB name, backup file marker), so renaming the app does not affect stored data or old backups.
 
 ## Running locally

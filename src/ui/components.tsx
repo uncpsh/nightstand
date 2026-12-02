@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { ComponentChildren, JSX, VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
@@ -19,6 +19,8 @@ interface Overlay {
 const overlays = signal<Overlay[]>([]);
 let seq = 0;
 const removeOverlay = (id: number) => { overlays.value = overlays.value.filter((o) => o.id !== id); };
+/** true while any sheet, dialog or menu is open */
+export const overlayOpen = computed(() => overlays.value.some((o) => !o.closing));
 
 export function openSheet<T = any>(
   render: (close: (v?: T) => void) => VNode,

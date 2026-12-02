@@ -100,7 +100,7 @@ export function NoteComposer({ stayId }: { stayId: ID }) {
       <TagChips value={tags} onChange={setTags} size="sm" />
       <div class="row" style={{ gap: 8 }}>
         <div class="search" style={{ height: 52 }}>
-          <input value={text} placeholder="随手记一句，比如：前台说升到江景套房" enterKeyHint="send"
+          <input data-draft value={text} placeholder="随手记一句，比如：前台说升到江景套房" enterKeyHint="send"
             onFocus={notePrivacyOnce}
             onInput={(e) => setText((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }} />

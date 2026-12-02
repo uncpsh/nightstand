@@ -2,8 +2,13 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const pad = (n: number) => String(n).padStart(2, '0');
+const now = new Date();
+const BUILD_ID = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
 export default defineConfig({
   base: './',
+  define: { __BUILD__: JSON.stringify(BUILD_ID) },
   plugins: [
     preact(),
     VitePWA({

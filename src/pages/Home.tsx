@@ -150,7 +150,7 @@ export function Home() {
           <>
             <div class="px row-between">
               <div class="t-title">我的足迹</div>
-              <button class="chip sm on" onClick={() => nav('/stats')}>挑战 第<RollNum k="challenge" value={d.maxNumber} onUp={(el) => bump(el.closest('.chip'))} />/100家</button>
+              <button class="chip sm on" onClick={() => nav('/stats')}><span>挑战 第<RollNum k="challenge" value={d.maxNumber} onUp={(el) => bump(el.closest('.chip'))} />/100家</span></button>
             </div>
             <div class="px stat-grid mt-16">
               {([
