@@ -1,0 +1,50 @@
+# 住过的地方
+
+A hotel footprint and stay-diary PWA for phones. It works offline, and all data stays in this phone's IndexedDB.
+
+## Running locally
+
+```bash
+npm install
+npm run dev        # dev server, http://localhost:5179
+npm run build      # production build, outputs to dist/
+npm run preview    # preview the dist build (includes the Service Worker)
+npm run icons      # regenerate the home-screen icons in public/icons
+```
+
+`dist/` contains only static files. It can go on any HTTPS static host (GitHub Pages, Cloudflare Pages, Vercel, etc.). Asset paths are relative, so it also works under a subdirectory.
+
+> Data is stored under the domain. **If the domain changes, data does not move with it.** Make a full backup in Settings first, then restore it on the new domain.
+
+## Directory layout
+
+| Path | What it is |
+|---|---|
+| `src/data/types.ts` | Data structures (§3), including a few added fields, see below |
+| `src/data/logic.ts` | Stay status, night counts, challenge numbering and locking, record type, trip dates, footprint totals |
+| `src/data/store.ts` | Signals mirror of IndexedDB (Dexie) plus all write operations, migrations, delete with undo, hotel merge |
+| `src/data/stats.ts` `money.ts` `holidays.ts` | Upgrade stats, spending and value, holidays |
+| `src/data/match.ts` | Hotel dedupe: fuzzy names plus cross-language "brand + city" matching |
+| `src/data/noteDraft.ts` | Xiaohongshu note draft |
+| `src/data/map.topo.json` | Offline map. China follows the official standard map, with the nine-dash line; HK, Macau and Taiwan are separate shapes; US by state |
+| `src/data/cities.json` | Built-in city table, 2,773 entries: `[id, 中文名, 英文名, ISO2, 州省代码, 州省中文, lat, lng]` |
+| `src/render/` | Canvas rendering for the result card and year-in-review image (1080×1440) |
+| `src/pages/` | All pages |
+| `src/ui/` | Design-system components, map, photos, icons, illustrations |
+
+## Additions to the spec (decided before coding)
+
+- Country count shows as "国家/地区"; HK, Macau and Taiwan each count separately.
+- Amounts: yen is written `JP¥`, RMB `¥`. Settings has a new "统计显示币种" (display currency) option, default USD.
+- Holidays: US federal holidays (computed by rule) plus China's Spring Festival, Qingming, May Day, Dragon Boat, Mid-Autumn and National Day. Lunar dates come from the system Chinese calendar. Any holiday can be switched off or added in Settings.
+- Stay gets a new field, "锁定的编号值" (locked number value); upgrade result gets a new value, "已升级（待细分）" (upgraded, details pending).
+- Settings gets new fields: display currency, holiday list, and UI state (onboarding seen, note privacy prompt shown, backup reminder snoozed).
+- The upgrade quick buttons and the detailed upgrade result stay in sync both ways.
+- Backfilled stays do not trigger the checkout flow automatically. The stay detail page has a "退房流程" button to start it manually.
+- The map is centred on the Pacific, so the US and Asia both sit near the middle.
+
+## Known limitations
+
+- A few small scenic spots are still missing from the city table (千岛湖, 都江堰, 白川乡, Big Sur, Hallstatt and so on). For those, use "在地图上点选" (pick on map).
+- The us-atlas state shapes exclude lake water, so the US half of the Great Lakes appears as water.
+- iOS Safari can't fully control "保存到相册" (save to Photos): images and backups go out through the system share sheet, where you pick "存储图像" or "存储到文件".
